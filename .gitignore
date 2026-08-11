@@ -1,0 +1,43 @@
+# Python bytecode and test/tool caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# Build and packaging outputs
+build/
+dist/
+*.egg-info/
+*.whl
+*.tar.gz
+
+# Project-local toolchain and temporary state
+.tools/
+.venv/
+.tmp/
+.cache/
+
+# Editors and operating-system files
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Secrets and credential-like files (the application does not require any)
+.env
+.env.*
+*.key
+*.pem
+credentials*
+token*
+secrets*
+
+# Local benchmark output
+benchmarks/results/

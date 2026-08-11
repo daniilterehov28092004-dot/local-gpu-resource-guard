@@ -144,10 +144,13 @@ environment, not a simulated GPU.
 ## Privacy and security
 
 `gpu-guard` has no account, analytics, cloud telemetry, file upload, remote
-control, or process command-line collection by default. It does not collect
-environment variables, browser data, open files, sockets, or credentials.
-Only the minimum process metadata needed for the display is requested from the
-adapter. See [`SECURITY.md`](SECURITY.md) and [`docs/privacy.md`](docs/privacy.md).
+control, or process command-line collection by default. It does not enumerate,
+collect, log, transmit, or persist environment variables. It may read the
+standard `APPDATA` or `XDG_CONFIG_HOME` variable only to resolve the documented
+local configuration path. Browser data, open files, sockets, and credentials
+are not collected. Only the minimum process metadata needed for the display is
+requested from the adapter. See [`SECURITY.md`](SECURITY.md) and
+[`docs/privacy.md`](docs/privacy.md).
 
 ## Architecture
 

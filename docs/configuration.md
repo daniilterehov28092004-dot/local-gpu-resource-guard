@@ -32,10 +32,10 @@ defaults are low 4096, normal 3072, high 2048, and critical 1024 MiB.
 
 ## CLI overrides
 
-`check` can override warning percent, hard percent, minimum free memory, poll
-interval, and utilization warning for that invocation. `watch --interval`
-overrides the poll interval for that invocation. Overrides are validated after
-they are merged and do not rewrite the TOML file.
+`check` can override warning percent, hard percent, minimum free memory, and
+utilization warning for that invocation. `watch --interval` overrides the poll
+interval for that invocation. Overrides are validated after they are merged
+and do not rewrite the TOML file.
 
 Malformed TOML, unknown keys, unknown priorities, wrong types, and invalid
 threshold relationships produce a readable configuration error and exit code

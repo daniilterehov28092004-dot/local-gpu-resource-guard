@@ -58,6 +58,13 @@ def test_malformed_toml_is_actionable(tmp_path: Path) -> None:
         load_config(path)
 
 
+def test_invalid_utf8_config_is_actionable(tmp_path: Path) -> None:
+    path = tmp_path / "invalid-utf8.toml"
+    path.write_bytes(b"warning_vram_percent = \xff")
+    with pytest.raises(ConfigurationError, match="UTF-8"):
+        load_config(path)
+
+
 def test_unknown_key_is_rejected(tmp_path: Path) -> None:
     path = tmp_path / "unknown.toml"
     path.write_text("not_a_setting = true", encoding="utf-8")

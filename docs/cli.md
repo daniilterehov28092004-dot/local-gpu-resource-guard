@@ -25,8 +25,13 @@ silently remapped.
 Human output contains device name, normalized memory, utilization, process
 count, decision result, reason code, and a concise explanation. It contains no
 ANSI control sequences, full command lines, environment values, or secrets.
+Device and process display strings are sanitized at the human-output boundary;
+canonical domain values and JSON fields are not mutated.
 
 ## JSON output
 
 Use `--json` for a single JSON document. `watch --json` emits JSON Lines: each
-poll is a standalone document. See [`json-contract.md`](json-contract.md).
+poll is a standalone document. Parser-level invalid typed arguments are
+configuration errors: they return exit code `40`, and with `--json` they emit
+the same versioned JSON error shape without usage-text contamination. See
+[`json-contract.md`](json-contract.md).

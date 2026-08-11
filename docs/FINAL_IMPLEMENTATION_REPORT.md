@@ -10,6 +10,17 @@ throttle, kill, or otherwise control workloads.
 Implementation baseline: commit `3685fc01c40c9105f8f0af78d5fd86062da89f3a`.
 The final documentation/audit commit is the repository `HEAD` at handoff.
 
+## Review hardening
+
+The independent release review findings were closed in a targeted patch without
+expanding the architecture or product scope. Parser-level typed argument
+errors now map to exit code 40 and the versioned JSON error contract. Invalid
+priorities are validated before reserved-headroom lookup, invalid UTF-8 TOML
+is a typed configuration failure, and human display strings are sanitized for
+ANSI/C0 terminal controls. The inert one-shot `check --poll-interval-seconds`
+option was removed. Privacy wording now distinguishes documented config-path
+lookup from environment-variable collection.
+
 ## Delivered architecture
 
 - **Domain layer** — immutable GPU, memory, utilization, process, snapshot,
@@ -38,7 +49,8 @@ The final documentation/audit commit is the repository `HEAD` at handoff.
 - JSON responses use `schema_version: "1"` and preserve unknown values as
   `null`; documented reason codes and error codes are stable.
 - Exit codes are `0` success/allow, `10` warning, `20` deny, `30`
-  environment, `40` configuration/request, and `50` internal failure.
+  environment, `40` configuration/request (including malformed typed CLI
+  input), and `50` internal failure.
 - The package exposes the `gpu-guard` console script and can also be invoked
   with `python -m gpu_guard`.
 - The package requires Python `>=3.11`; the validated local toolchain used
@@ -48,13 +60,14 @@ The final documentation/audit commit is the repository `HEAD` at handoff.
 
 | Area | Result | Evidence |
 | --- | --- | --- |
-| Unit/integration tests | VERIFIED | 58 passed, 0 failed, 0 skipped, 0 xfailed |
-| Policy boundary coverage | VERIFIED | Deterministic tests cover allow, warn, deny, unknown, invalid request/config, thresholds, telemetry, and priority reserve behavior |
+| Unit/integration tests | VERIFIED | 70 passed, 0 failed, 0 skipped, 0 xfailed |
+| Policy boundary coverage | VERIFIED | Deterministic tests cover allow, warn, deny, unknown, invalid request/config, malformed priorities, thresholds, telemetry, and priority reserve behavior |
 | NVIDIA adapter | VERIFIED | Mock NVML tests plus read-only live NVML smoke |
 | Real NVIDIA smoke | VERIFIED | One locally available device; status, processes, check, doctor, config, version, and one-shot watch exercised; no identifiers retained |
 | No-GPU behavior | VERIFIED | Empty/fake adapters and controlled CLI/service tests |
 | Multi-GPU selection | VERIFIED | Deterministic two-device fake-adapter tests; real host had one device |
-| CLI JSON contract | VERIFIED | Fresh-installed executable produced parseable JSON for success, no-GPU/error, and deny cases |
+| CLI JSON contract | VERIFIED | Fresh-installed executable produced parseable JSON for success, no-GPU/error, deny, malformed-argument, and invalid-UTF-8-config cases |
+| Human terminal safety | VERIFIED | Device/process display strings remove ANSI and C0 control sequences while JSON retains canonical escaped values |
 | Ruff | VERIFIED | `ruff check` and `ruff format --check` passed |
 | Type checking | NOT CONFIGURED | No type-checker is part of the v0.1.0 toolchain; future work may add one |
 | Wheel and sdist | VERIFIED | Clean `python -m build --wheel --sdist` completed successfully |

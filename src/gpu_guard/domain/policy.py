@@ -34,7 +34,9 @@ class PolicyEngine:
 
     def evaluate(self, snapshot: GpuSnapshot, request: WorkloadRequest) -> PolicyDecision:
         config = self.config
-        reserved = config.reserved_headroom_mb.get(request.priority, 0)
+        request_is_valid = self._valid_request(request)
+        priority = request.priority if request_is_valid else Priority.NORMAL
+        reserved = config.reserved_headroom_mb.get(priority, 0)
         thresholds = PolicyThresholds(
             warning_vram_percent=float(config.warning_vram_percent),
             max_vram_percent=float(config.max_vram_percent),
@@ -60,7 +62,7 @@ class PolicyEngine:
                 thresholds,
                 request,
             )
-        if not self._valid_request(request):
+        if not request_is_valid:
             return self._decision(
                 DecisionResult.DENY,
                 ReasonCode.INVALID_REQUEST,
@@ -177,7 +179,8 @@ class PolicyEngine:
     @staticmethod
     def _valid_request(request: WorkloadRequest) -> bool:
         return (
-            isinstance(request.requested_vram_mb, int)
+            isinstance(request, WorkloadRequest)
+            and isinstance(request.requested_vram_mb, int)
             and not isinstance(request.requested_vram_mb, bool)
             and request.requested_vram_mb >= 0
             and isinstance(request.priority, Priority)

@@ -93,6 +93,14 @@ def test_negative_request_is_fail_safe_deny(requested: int) -> None:
     assert decision.reason_code is ReasonCode.INVALID_REQUEST
 
 
+@pytest.mark.parametrize("priority", [[], {}, "invalid", None])
+def test_invalid_priority_is_fail_safe_deny(priority: object) -> None:
+    request = WorkloadRequest(0, priority)  # type: ignore[arg-type]
+    decision = PolicyEngine().evaluate(make_snapshot(), request)
+    assert decision.result is DecisionResult.DENY
+    assert decision.reason_code is ReasonCode.INVALID_REQUEST
+
+
 def test_zero_request_is_valid() -> None:
     decision = evaluate(make_snapshot(), requested=0)
     assert decision.result is DecisionResult.ALLOW

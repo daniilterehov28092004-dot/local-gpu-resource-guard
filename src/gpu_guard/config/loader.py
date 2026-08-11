@@ -143,6 +143,8 @@ def load_config(path: Path | str | None = None) -> ConfigLoadResult:
         raise ConfigurationError("Configuration file was not found") from None
     except OSError as exc:
         raise ConfigurationError("Configuration file could not be read") from exc
+    except UnicodeError as exc:
+        raise ConfigurationError("Configuration file is not valid UTF-8") from exc
     except tomllib.TOMLDecodeError as exc:
         raise ConfigurationError(f"Malformed TOML configuration: {exc}") from exc
     config = _parse_document(data)

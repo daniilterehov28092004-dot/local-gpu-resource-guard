@@ -19,6 +19,16 @@ All notable changes to this project are documented here.
 - fake-adapter tests, CI configuration, privacy/security documentation, and a
   vendor-neutral workload-check example.
 
+### Release hardening
+
+- parser-level typed-argument failures now use exit code 40 and the JSON error
+  contract when requested;
+- malformed invalid-UTF-8 TOML is converted into a controlled configuration
+  error;
+- invalid priorities are rejected before policy mapping, and human display
+  strings are sanitized against terminal control sequences;
+- the inert one-shot `check --poll-interval-seconds` option was removed.
+
 ### Security and privacy
 
 - no process control, remote control, cloud backend, analytics, credential

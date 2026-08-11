@@ -4,6 +4,11 @@ Every JSON response has `schema_version: "1"`, deterministic field names, and
 valid JSON even for no-GPU and expected-error states. Unknown measurements are
 `null`; values are never invented to make a decision look healthier.
 
+Malformed typed command-line arguments are expected configuration/request
+errors. When `--json` is present, the parser emits the same `status: "error"`
+shape with `error.code: "CONFIGURATION_ERROR"` and exit code `40`; argparse
+usage text is not mixed into the JSON document.
+
 ## Status
 
 ```json

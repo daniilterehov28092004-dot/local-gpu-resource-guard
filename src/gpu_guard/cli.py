@@ -33,6 +33,18 @@ from .services import MonitoringService, no_gpu_decision, run_doctor
 from .version import __version__
 
 AdapterFactory = Callable[[], GpuAdapter]
+_COMMAND_NAMES = {"status", "processes", "check", "doctor", "config", "version", "watch"}
+
+
+class _ArgumentParseError(ValueError):
+    """Expected parser failure that belongs to the public configuration contract."""
+
+
+class _ArgumentParser(argparse.ArgumentParser):
+    """Argument parser that lets ``main`` emit stable application errors."""
+
+    def error(self, message: str) -> None:
+        raise _ArgumentParseError(message)
 
 
 def _add_output_options(parser: argparse.ArgumentParser) -> None:
@@ -51,13 +63,13 @@ def _add_gpu_option(parser: argparse.ArgumentParser, *, default: int | None = No
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser = _ArgumentParser(
         prog="gpu-guard",
         description="Local-first GPU and VRAM safety decisions.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument("--version", action="version", version=f"gpu-guard {__version__}")
-    subparsers = parser.add_subparsers(dest="command")
+    subparsers = parser.add_subparsers(dest="command", parser_class=_ArgumentParser)
 
     status = subparsers.add_parser("status", help="show normalized GPU telemetry")
     _add_gpu_option(status)
@@ -79,7 +91,6 @@ def build_parser() -> argparse.ArgumentParser:
     check.add_argument("--warning-vram-percent", type=float)
     check.add_argument("--max-vram-percent", type=float)
     check.add_argument("--min-free-vram-mb", type=int)
-    check.add_argument("--poll-interval-seconds", type=float)
     check.add_argument("--utilization-warning-percent", type=float)
     _add_output_options(check)
 
@@ -88,7 +99,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_output_options(doctor)
 
     config = subparsers.add_parser("config", help="inspect configuration")
-    config_subparsers = config.add_subparsers(dest="config_command")
+    config_subparsers = config.add_subparsers(dest="config_command", parser_class=_ArgumentParser)
     config_show = config_subparsers.add_parser("show", help="show resolved configuration")
     config_show.add_argument("--config", type=Path, help="explicit TOML config path")
     _add_output_options(config_show)
@@ -125,13 +136,26 @@ def _emit_error(
     return int(code)
 
 
+def _argument_command(argv: Sequence[str]) -> str:
+    return next((token for token in argv if token in _COMMAND_NAMES), "cli")
+
+
+def _emit_argument_error(argv: Sequence[str], message: str) -> int:
+    error = ConfigurationError(f"Invalid command-line arguments: {message}")
+    command = _argument_command(argv)
+    if "--json" in argv:
+        print(dumps_payload(error_payload(command, error)))
+    else:
+        render_error(command, error)
+    return int(ExitCode.CONFIGURATION)
+
+
 def _load_for_args(args: argparse.Namespace):
     result = load_config(getattr(args, "config", None))
     overrides = {
         "warning_vram_percent": getattr(args, "warning_vram_percent", None),
         "max_vram_percent": getattr(args, "max_vram_percent", None),
         "min_free_vram_mb": getattr(args, "min_free_vram_mb", None),
-        "poll_interval_seconds": getattr(args, "poll_interval_seconds", None),
         "utilization_warning_percent": getattr(args, "utilization_warning_percent", None),
     }
     config = merge_config_overrides(result.config, **overrides)
@@ -275,8 +299,12 @@ def _run_watch(args: argparse.Namespace, factory: AdapterFactory) -> int:
 def main(argv: Sequence[str] | None = None, adapter_factory: AdapterFactory | None = None) -> int:
     """Run the CLI and return a stable integer exit code."""
 
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
     parser = build_parser()
-    args = parser.parse_args(argv)
+    try:
+        args = parser.parse_args(raw_argv)
+    except _ArgumentParseError as exc:
+        return _emit_argument_error(raw_argv, str(exc))
     factory = adapter_factory or create_adapter
     if args.command is None:
         parser.print_help()

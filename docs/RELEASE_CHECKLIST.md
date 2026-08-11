@@ -21,14 +21,20 @@ not imply that a remote service was contacted.
 - [x] `status`, `processes`, `check`, `doctor`, `config show`, `version`, and
       bounded `watch` commands are present.
 - [x] Human output is readable without ANSI control sequences.
+- [x] Human device/process display strings sanitize ANSI and C0 control input
+      without mutating canonical JSON/domain values.
 - [x] JSON output is deterministic, schema-versioned, and valid on expected
       error/no-GPU paths.
+- [x] Parser-level malformed typed arguments return exit code 40 and valid
+      JSON errors when `--json` is requested.
 - [x] Exit codes `0/10/20/30/40/50` are documented and tested.
 - [x] Configuration defaults, explicit paths, and CLI overrides are documented.
+- [x] Invalid UTF-8 TOML is converted into a controlled configuration error.
+- [x] The inert one-shot `check --poll-interval-seconds` option is not exposed.
 
 ## Quality and packaging
 
-- [x] Test suite: 58 passed, 0 failed, 0 skipped, 0 xfailed.
+- [x] Test suite: 70 passed, 0 failed, 0 skipped, 0 xfailed.
 - [x] Ruff lint check passed.
 - [x] Ruff formatting check passed.
 - [ ] Type checking — not configured in v0.1.0.

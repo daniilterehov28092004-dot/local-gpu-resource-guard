@@ -9,7 +9,9 @@ control endpoint.
 
 The application is local-first and does not require an account or network
 service after installation. It performs no analytics, cloud telemetry upload,
-file upload, or remote control. It does not collect environment variables,
+file upload, or remote control. It does not enumerate, collect, log, transmit,
+or persist environment variables. It may read `APPDATA` or `XDG_CONFIG_HOME`
+solely to resolve the documented local configuration path. It does not collect
 full process command lines, browser information, open files, sockets, process
 memory, credentials, or unrelated filesystem contents.
 

@@ -6,6 +6,11 @@ This audit covers only the `local-gpu-resource-guard` repository. It does not
 inspect parent directories, user profiles, private runtimes, or unrelated
 workspaces. No GitHub operation, remote CI run, or publication was performed.
 
+The post-review hardening pass closed the parser error, invalid-priority,
+invalid-UTF-8, terminal-control, privacy-wording, and inert-poll-option
+findings without changing the requested product scope. The local regression
+suite now reports 70 passed tests.
+
 ## Repository hygiene
 
 | Check | Result |
@@ -46,7 +51,10 @@ secret cannot be introduced. Reviewers should repeat it for every new release.
 - The policy engine is hardware-independent and has no process-control,
   launch, termination, overclocking, or persistence side effects.
 - JSON output has a stable `schema_version` and explicit unknown/error states.
-- CLI exit codes are documented and stable for machine consumers.
+- CLI exit codes are documented and stable for machine consumers, including
+  malformed typed arguments mapped to configuration exit code 40.
+- Invalid UTF-8 configuration, malformed priorities, and terminal-control
+  display input have explicit regression coverage.
 - The README, security policy, contribution guidance, code of conduct,
   configuration, JSON contract, architecture, troubleshooting, and release
   notes are present.
@@ -56,4 +64,5 @@ secret cannot be introduced. Reviewers should repeat it for every new release.
 ## Audit conclusion
 
 The repository is suitable for owner review as a public local release
-candidate. Publication, remote CI approval, and any push remain owner actions.
+candidate after the targeted hardening pass. Publication, remote CI approval,
+and any push remain owner actions.

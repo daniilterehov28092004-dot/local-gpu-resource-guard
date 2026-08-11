@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
+from io import StringIO
 from pathlib import Path
 
 from gpu_guard.adapters import AdapterHealth, GpuAdapter
@@ -14,6 +16,8 @@ from gpu_guard.domain import (
     GpuVendor,
     TelemetryState,
 )
+from gpu_guard.output.human import render_processes, render_status
+from gpu_guard.output.json_output import dumps_payload, status_payload
 
 
 class FakeAdapter(GpuAdapter):
@@ -71,6 +75,89 @@ def test_help_and_version_parser() -> None:
     args = build_parser().parse_args(["version", "--json"])
     assert args.command == "version"
     assert args.as_json is True
+
+
+def test_malformed_typed_argument_is_json_configuration_error(capsys) -> None:
+    exit_code = main(["check", "--requested-vram", "not-a-number", "--json"])
+    payload = json.loads(capsys.readouterr().out)
+    assert exit_code == 40
+    assert payload == {
+        "schema_version": "1",
+        "command": "check",
+        "status": "error",
+        "error": {
+            "code": "CONFIGURATION_ERROR",
+            "message": "Invalid command-line arguments: argument --requested-vram: "
+            "invalid int value: 'not-a-number'",
+        },
+    }
+
+
+def test_malformed_typed_argument_is_human_configuration_error(capsys) -> None:
+    exit_code = main(["check", "--requested-vram", "not-a-number"])
+    captured = capsys.readouterr()
+    assert exit_code == 40
+    assert "ERROR [CONFIGURATION_ERROR] (check):" in captured.err
+    assert "not-a-number" in captured.err
+    assert "usage:" not in captured.err
+    assert "traceback" not in captured.err.lower()
+
+
+def test_another_malformed_typed_argument_is_controlled(capsys) -> None:
+    exit_code = main(["status", "--gpu", "not-an-index", "--json"])
+    payload = json.loads(capsys.readouterr().out)
+    assert exit_code == 40
+    assert payload["command"] == "status"
+    assert payload["error"]["code"] == "CONFIGURATION_ERROR"
+
+
+def test_invalid_utf8_config_is_json_configuration_error(capsys, tmp_path: Path) -> None:
+    path = tmp_path / "invalid-utf8.toml"
+    path.write_bytes(b"warning_vram_percent = \xff")
+    exit_code = main(["config", "show", "--config", str(path), "--json"])
+    payload = json.loads(capsys.readouterr().out)
+    assert exit_code == 40
+    assert payload["error"]["code"] == "CONFIGURATION_ERROR"
+    assert "UTF-8" in payload["error"]["message"]
+
+
+def test_invalid_utf8_config_is_human_configuration_error(capsys, tmp_path: Path) -> None:
+    path = tmp_path / "invalid-utf8.toml"
+    path.write_bytes(b"warning_vram_percent = \xff")
+    exit_code = main(["config", "show", "--config", str(path)])
+    captured = capsys.readouterr()
+    assert exit_code == 40
+    assert "UTF-8" in captured.err
+    assert "Traceback" not in captured.err
+
+
+def test_check_rejects_inert_poll_interval_override(capsys) -> None:
+    exit_code = main(["check", "--requested-vram", "1024", "--poll-interval-seconds", "1"])
+    captured = capsys.readouterr()
+    assert exit_code == 40
+    assert "unrecognized arguments" in captured.err
+
+
+def test_human_output_sanitizes_terminal_controls() -> None:
+    control = chr(27) + "[31m"
+    snapshot = make_snapshot()
+    snapshot = replace(
+        snapshot,
+        device=replace(snapshot.device, name=control + "GPU Ж" + chr(10) + "name"),
+        processes=(GpuProcess(pid=1, name=control + "worker Ж" + chr(13), gpu_index=0),),
+    )
+    human = StringIO()
+    render_status((snapshot,), human)
+    render_processes(snapshot.processes, human)
+    output = human.getvalue()
+    assert chr(27) not in output
+    assert "[31m" not in output
+    assert "GPU Жname" in output
+    assert "worker Ж" in output
+
+    machine = dumps_payload(status_payload((snapshot,)))
+    assert chr(27) not in machine
+    assert r"\u001b" in machine
 
 
 def test_status_json_has_stable_device_identity(capsys) -> None:

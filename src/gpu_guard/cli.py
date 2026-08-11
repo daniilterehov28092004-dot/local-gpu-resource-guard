@@ -99,6 +99,9 @@ def build_parser() -> argparse.ArgumentParser:
     watch = subparsers.add_parser("watch", help="refresh telemetry at a bounded interval")
     _add_gpu_option(watch)
     watch.add_argument("--interval", type=float, help="poll interval override in seconds")
+    watch.add_argument(
+        "--once", action="store_true", help="poll once and exit (useful for automation)"
+    )
     watch.add_argument("--config", type=Path, help="explicit TOML config path")
     _add_output_options(watch)
     return parser

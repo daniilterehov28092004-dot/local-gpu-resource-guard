@@ -1,0 +1,19 @@
+schema_version = "1"
+policy_version = "1"
+warning_vram_percent = 80
+max_vram_percent = 90
+min_free_vram_mb = 2048
+poll_interval_seconds = 2
+utilization_warning_percent = 95
+
+[priorities.low]
+reserved_headroom_mb = 4096
+
+[priorities.normal]
+reserved_headroom_mb = 3072
+
+[priorities.high]
+reserved_headroom_mb = 2048
+
+[priorities.critical]
+reserved_headroom_mb = 1024
